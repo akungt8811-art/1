@@ -1,0 +1,37 @@
+name: Render video
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [index.html, render.mjs]
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Pasang ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Pasang Playwright
+        run: |
+          npm init -y
+          npm i playwright
+          npx playwright install --with-deps chromium
+      - name: Render frame jadi MP4
+        run: node render.mjs
+      - name: Cek hasil video
+        run: ffprobe -v error -show_entries format=duration,size -of default=nw=1 out.mp4
+      - name: Simpan sebagai Release (MP4 langsung, tanpa zip)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: video-${{ github.run_number }}
+          name: Video build ${{ github.run_number }}
+          files: out.mp4
+          
